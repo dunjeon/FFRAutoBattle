@@ -182,13 +182,16 @@ function M.scaled(skill)
     return (calc ~= FIXED) and (calc ~= MAX_RATIO) and (calc ~= CUR_RATIO)
 end
 
-function M.spellRank(skill, missing, hurtN, party, need, rate, target)
+-- urgent: the heal is for an ally a hit already seen would drop, or one
+-- in the critical band. With most of the party hurt, the party heal is
+-- urgent too.
+function M.spellRank(skill, missing, hurtN, party, need, rate, target, urgent)
     need = need or 3
     -- With most of the party hurt, a party heal wins over every single heal,
     -- including a party row with no magnification. Among party heals the
     -- usual rank decides.
     if party and ((hurtN or 0) >= need) then
-        local inner = M.spellRank(skill, missing, 0, false, need, rate, target)
+        local inner = M.spellRank(skill, missing, 0, false, need, rate, target, true)
         return 1000 + inner
     end
     local cost = skill.cost or 0
@@ -207,8 +210,11 @@ function M.spellRank(skill, missing, hurtN, party, need, rate, target)
     -- No amount yet: a stat-scaled heal before this fight has measured one.
     -- Its power and cost are all the row gives, and that power per MP
     -- usually outranks a heal with an amount, so the first cast teaches the
-    -- rate.
+    -- rate. An urgent heal cannot be a lesson: with no amount to size it,
+    -- the most power the bar can pay goes out, and cost breaks a tie. Any
+    -- stat-scaled heal teaches the same rate.
     if power > 0 then
+        if urgent then return power + (0.01 / cost) end
         local r = power / cost
         if (hurtN >= need) and party then r = r * 3 end
         return r

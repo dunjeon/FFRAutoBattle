@@ -64,6 +64,21 @@ check(rank(firstAid, 200, 2.81) > rank(cure, 200, 2.81), "the closest cover beat
 check(rank(pray, 1025, nil) > rank(firstAid, 1025, nil), "before a rate, Pray is not passed over for First Aid's cost of 0")
 check(H.spellRank(firstAid, 1025, 4, true, 3, 2.81, fina) > 1000, "a party heal still wins when most of the party is hurt")
 
+-- No rate yet. A heal that is not urgent still teaches the rate cheaply;
+-- an urgent one sends the most power the bar can pay.
+local curaga = { name = "Curaga", power = 1500, cost = 50, calc = 2, attr = 4 }
+local function blind(s, urgent) return H.spellRank(s, 1025, 0, false, 3, nil, fina, urgent) end
+check(blind(cure, false) > blind(curaga, false), "before a rate, a heal that can wait picks the most power per MP")
+check(blind(curaga, true) > blind(cura, true), "before a rate, an urgent heal picks the most power")
+check(blind(cura, true) > blind(cure, true), "before a rate, Cura beats Cure when it is urgent")
+check(blind(cure, true) > blind({ name = "Cure", power = 200, cost = 9, calc = 2 }, true), "equal power: cost breaks the tie")
+-- Most of the party hurt and no rate: party Curaga over party Cure.
+check(H.spellRank(curaga, 1025, 4, true, 3, nil, fina) > H.spellRank(cure, 1025, 4, true, 3, nil, fina),
+    "before a rate, the party heal with the most power wins when most of the party is hurt")
+-- With a rate, urgency changes nothing: the closest cover still wins.
+check(H.spellRank(cura, 1025, 0, false, 3, 2.81, fina, true) > H.spellRank(curaga, 1025, 0, false, 3, 2.81, fina, true),
+    "with a rate, the closest cover wins even when urgent")
+
 -- A claim ends once its heal landed and the ally is still inside a hit already seen.
 do
     local hp = { [1] = 375, [2] = 642, [3] = 1500, [4] = 300 }
